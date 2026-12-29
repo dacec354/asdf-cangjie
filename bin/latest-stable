@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # asdf-cangjie: latest-stable
-# Returns the latest stable Cangjie SDK version.
+# Returns the latest stable Cangjie SDK version. With a prefix argument it
+# returns the highest available version starting with that prefix instead —
+# asdf passes the prefix of `asdf install cangjie latest:<prefix>` as $1, which
+# is how nightly builds are selected (`asdf install cangjie latest:1.3`).
 # Primary source: the cangjie-version-manifest (STS channel "latest" field).
 # Falls back to bin/list-all and picks the highest version.
 
@@ -10,8 +13,24 @@ IFS=$'\t\n'
 MANIFEST_URL="${CANGJIE_MANIFEST_URL:-https://raw.githubusercontent.com/Zxilly/cangjie-version-manifest/refs/heads/master/versions.json}"
 
 latest_stable() {
+  local prefix="${1:-}"
   local script_dir
   script_dir="$(cd "$(dirname "$0")" && pwd)"
+
+  # With a prefix, the highest matching version wins (nightly builds included)
+  if [ -n "$prefix" ]; then
+    local versions match
+    versions="$("$script_dir/list-all" 2>/dev/null || true)"
+    if [ -n "$versions" ]; then
+      match="$(echo "$versions" | tr ' ' '\n' | awk -v p="$prefix" 'index($0, p) == 1' | sort -V | tail -1)"
+      if [ -n "$match" ]; then
+        echo "$match"
+        return 0
+      fi
+    fi
+    echo "asdf-cangjie: no version matches prefix: $prefix" >&2
+    return 1
+  fi
 
   # Try manifest first — the STS channel "latest" tracks the newest stable
   local version
@@ -21,16 +40,19 @@ latest_stable() {
     return 0
   fi
 
-  # Fall back to list-all
-  local versions
+  # Fall back to list-all, ignoring prerelease versions
+  local versions fallback
   versions="$("$script_dir/list-all" 2>/dev/null || true)"
   if [ -n "$versions" ]; then
-    echo "$versions" | tr ' ' '\n' | tail -1
-    return 0
+    fallback="$(echo "$versions" | tr ' ' '\n' | awk 'index($0, "-") == 0' | sort -V | tail -1)"
+    if [ -n "$fallback" ]; then
+      echo "$fallback"
+      return 0
+    fi
   fi
 
   # Last resort
-  echo "1.1.3"
+  echo "1.2.1"
 }
 
 _latest_from_manifest() {
@@ -54,4 +76,4 @@ _latest_from_manifest() {
   fi
 }
 
-latest_stable
+latest_stable "$@"

@@ -31,6 +31,15 @@ else
   fail "list-all" "no version found in: $output"
 fi
 
+# ── list-all: nightly builds included ──────────────────────
+echo "[list-all] Includes nightly builds"
+output="$(bash "$BIN_DIR/list-all" 2>/dev/null || true)"
+if echo "$output" | grep -qE '[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.'; then
+  pass "list-all: includes prerelease/nightly builds"
+else
+  fail "list-all" "no nightly build in: $output"
+fi
+
 # ── latest-stable ─────────────────────────────────────────
 echo "[latest-stable] Returns a valid version"
 output="$(bash "$BIN_DIR/latest-stable" 2>/dev/null || true)"
@@ -38,6 +47,22 @@ if [[ "$output" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   pass "latest-stable: $output"
 else
   fail "latest-stable" "unexpected: $output"
+fi
+
+# ── latest-stable with prefix ─────────────────────────────
+echo "[latest-stable] Prefix selects the highest matching version"
+output="$(bash "$BIN_DIR/latest-stable" 1.0 2>/dev/null || true)"
+if [[ "$output" =~ ^1\.0\.[0-9]+$ ]]; then
+  pass "latest-stable 1.0: $output"
+else
+  fail "latest-stable 1.0" "unexpected: $output"
+fi
+
+output="$(bash "$BIN_DIR/latest-stable" 1.3 2>/dev/null || true)"
+if [[ "$output" =~ ^1\.3\.0 ]]; then
+  pass "latest-stable 1.3: $output"
+else
+  fail "latest-stable 1.3" "unexpected: $output"
 fi
 
 # ── exec-env ──────────────────────────────────────────────
@@ -67,6 +92,16 @@ if echo "$output" | grep -q "Not Found"; then
   pass "download: reports 'Not Found' for version 9.9.9"
 else
   fail "download" "expected 'Not Found', got: $(echo "$output" | head -1)"
+fi
+
+# ── download: unknown nightly version ──────────────────────
+echo "[download] Graceful error on unknown nightly version"
+output="$(ASDF_INSTALL_TYPE=version ASDF_INSTALL_VERSION=1.3.0-alpha.00000000000000 ASDF_DOWNLOAD_PATH=/tmp/nonexist \
+  bash "$BIN_DIR/download" 2>&1 || true)"
+if echo "$output" | grep -q "Not Found"; then
+  pass "download: reports 'Not Found' for unknown nightly version"
+else
+  fail "download" "expected 'Not Found' for unknown nightly version, got: $(echo "$output" | head -1)"
 fi
 
 # ── install: missing download path ─────────────────────────
