@@ -57,10 +57,32 @@ release. Use a prefix such as `latest:1.3`, or a full version string, to install
 nightly build. Nightly entries carry no published checksum, so nightly downloads
 are not checksum-verified.
 
+### cjcj toolchain
+
+[cjcj](https://github.com/cjcj-dev/cjcj) is the community Cangjie compiler and
+toolchain tracked by the same manifest. It is installed through a `cjcj-` version
+prefix, the same way the Python plugin separates `pypy3.10-7.3.15` or
+`graalpy-25.0.5.1` from bare CPython versions:
+
+```bash
+# List cjcj releases
+asdf list all cangjie | tr ' ' '\n' | grep '^cjcj-'
+
+# Install the newest cjcj release
+asdf install cangjie latest:cjcj
+
+# Install a specific cjcj release
+asdf install cangjie cjcj-0.0.8
+```
+
+cjcj releases are resolved from `cjcj.json` (`CANGJIE_CJCJ_MANIFEST_URL`
+overrides its location) and their SHA-256 is verified.
+
 > **Note:** Downloads are resolved from the [cangjie-version-manifest](https://github.com/Zxilly/cangjie-version-manifest)
 > maintained by the [cjv](https://github.com/Zxilly/cjv) project. Set `CANGJIE_MANIFEST_URL` to
 > use a custom mirror, and `CANGJIE_NIGHTLY_MANIFEST_URL` to override the nightly manifest
-> (defaults to `nightly.json` next to the configured manifest).
+> (defaults to `nightly.json` next to the configured manifest). `CANGJIE_CJCJ_MANIFEST_URL`
+> overrides the cjcj manifest the same way.
 
 ## System Requirements
 
